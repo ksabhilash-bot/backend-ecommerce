@@ -85,7 +85,7 @@ async function sendPasswordReset(email, otp) {
 // Signup
 export const signup = async (req, res) => {
   try {
-    const { email, password, name } = req.body;
+    const { email, password, name, address } = req.body;
     emailregex(email);
 
     // Validation
@@ -117,7 +117,13 @@ export const signup = async (req, res) => {
 
     // Create temp user (update if exists, create if not)
     await TempUser.findOneAndDelete({ email }); // Remove any existing temp user
-    const tempUser = await TempUser.create({ email, password, name });
+    const tempUser = await TempUser.create({
+      email,
+      password,
+      name,
+
+      address,
+    });
 
     // Generate and save OTP
     const otp = generateOTP();
@@ -177,6 +183,7 @@ export const verifyOTP = async (req, res) => {
       password: tempUser.password,
       name: tempUser.name,
       isVerified: true,
+      address: tempUser.address,
     });
 
     // Cleanup

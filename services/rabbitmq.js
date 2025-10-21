@@ -15,16 +15,21 @@ const transporter = nodemailer.createTransport({
 
 export async function connectRabbitMQ() {
   try {
-    const connection = await amqp.connect(
-      process.env.RABBITMQ_URL || "amqp://localhost"
-    );
+    if (channel) return;
+    console.log("🔌 Connecting to RabbitMQ...");
+    const connection = await amqp.connect(process.env.RABBITMQ_URL);
     channel = await connection.createChannel();
     await channel.assertQueue(QUEUE_NAME, { durable: true });
 
     console.log("✅ RabbitMQ connected and queue created");
 
-    // Start consuming messages
-    consumeEmails();
+    connection.on("close", () => {
+      console.error("❌ RabbitMQ connection closed. Reconnecting...");
+      channel = null;
+      setTimeout(connectRabbitMQ, 5000);
+    });
+
+    await consumeEmails();
   } catch (error) {
     console.error("❌ RabbitMQ connection error:", error);
     throw error;

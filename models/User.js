@@ -25,6 +25,29 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  role: {
+    type: String,
+    default: "user",
+    enum: ["user", "admin"],
+  },
+  address: {
+    state: {
+      type: String,
+      required: true,
+    },
+    city: {
+      type: String,
+      required: true,
+    },
+    pincode: {
+      type: String,
+      required: true,
+    },
+    homeAddress: {
+      type: String,
+      required: true,
+    },
+  },
 });
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
