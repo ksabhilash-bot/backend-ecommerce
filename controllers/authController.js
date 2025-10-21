@@ -5,6 +5,8 @@ import OTP from "../models/OTP.js";
 import publishEmail from "../services/rabbitmq.js";
 import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
+import { Order } from "../models/Order.js";
+import { Review } from "../models/Rating.js";
 dotenv.config();
 
 const JWT_SECRET =
@@ -183,7 +185,6 @@ export const verifyOTP = async (req, res) => {
       password: tempUser.password,
       name: tempUser.name,
       isVerified: true,
-      address: tempUser.address,
     });
 
     // Cleanup
@@ -364,4 +365,105 @@ export const logout = (req, res) => {
     success: true,
     message: "Logged out successfully",
   });
+};
+
+//updateUserInfo
+export const updateUserInfo = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.params.id; // from JWT middleware or URL param
+    const { name, address } = req.body;
+
+    // Validate input
+    if (!name && !address) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide name or address to update.",
+      });
+    }
+
+    // Build the update object dynamically
+    const updateFields = {};
+    if (name) updateFields.name = name;
+    if (address) {
+      updateFields.address = {};
+      if (address.state) updateFields.address.state = address.state;
+      if (address.city) updateFields.address.city = address.city;
+      if (address.pincode) updateFields.address.pincode = address.pincode;
+      if (address.homeAddress)
+        updateFields.address.homeAddress = address.homeAddress;
+    }
+
+    // Find and update user
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $set: updateFields },
+      { new: true, runValidators: true }
+    ).select("-password"); // never return password
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "User info updated successfully",
+      user: updatedUser,
+    });
+  } catch (error) {
+    console.error("Error updating user:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error while updating user info",
+    });
+  }
+};
+//delete the account
+
+export const deleteAccount = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.params.id; // from JWT middleware or URL param
+
+    // Check if user exists
+    const user = await User.findById(userId);
+    if (!user) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+
+    // Check if user has any active orders
+    const activeOrders = await Order.find({
+      user: userId,
+      orderStatus: { $in: ["processing", "shipped"] },
+    });
+
+    if (activeOrders.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot delete account: You have active orders",
+      });
+    }
+
+    // Delete the user
+    await User.findByIdAndDelete(userId);
+    await Review.deleteMany({ user: userId });
+
+    // Optionally, delete all past orders of the user
+    await Order.deleteMany({ user: userId });
+
+    res.status(200).json({
+      success: true,
+      message: "User account deleted successfully",
+    });
+  } catch (error) {
+    console.log("delete account error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error during delete account",
+      error: error.message,
+    });
+  }
 };

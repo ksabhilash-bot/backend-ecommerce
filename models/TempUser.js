@@ -25,19 +25,15 @@ const tempUserSchema = new mongoose.Schema({
   address: {
     state: {
       type: String,
-      required: true,
     },
     city: {
       type: String,
-      required: true,
     },
     pincode: {
       type: String,
-      required: true,
     },
     homeAddress: {
       type: String,
-      required: true,
     },
   },
   createdAt: {

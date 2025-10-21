@@ -7,6 +7,7 @@ import {
   logout,
   forgotPassword,
   resetPassword,
+  updateUserInfo,
 } from "../controllers/authController.js";
 import { protect } from "../middleware/auth.js";
 
@@ -31,5 +32,6 @@ router.post("/login", authLimiter, login);
 router.post("/forgot-password", authLimiter, forgotPassword);
 router.post("/reset-password", authLimiter, resetPassword);
 router.post("/logout", protect, logout);
-
+router.put("/update",protect,updateUserInfo)
+router.delete("/delete",protect,logout) // Placeholder for delete account route
 export default router;

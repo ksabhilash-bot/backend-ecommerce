@@ -7,6 +7,7 @@ import authRoutes from "./routes/auth.js";
 import { connectRabbitMQ } from "./services/rabbitmq.js";
 import ProductRoutes from "./routes/product.js";
 import ReviewRoutes from "./routes/review.js";
+import orderRoutes from "./routes/order.js";
 
 dotenv.config();
 const app = express();
@@ -24,9 +25,9 @@ app.use(cookieParser());
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/products", ProductRoutes);
-// app.use("/api/order")
+app.use("/api/order",orderRoutes)
 app.use("/api/reviews", ReviewRoutes);
-// app.use("/api/payments")
+
 
 const PORT = process.env.PORT || 5000;
 
@@ -41,8 +42,8 @@ async function startServer() {
     console.log("✅ MongoDB connected");
 
     // Connect to RabbitMQ
-    // await connectRabbitMQ();
-    // console.log("✅ RabbitMQ connected");
+    await connectRabbitMQ();
+    console.log("✅ RabbitMQ connected");
 
     // Only start server if both connections succeed
     app.listen(PORT, () => {
